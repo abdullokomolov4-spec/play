@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yandex O'yinlar — Onlayn Arkada Portali</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Asosiy shrift va silliq o'tishlar */
+    :root {
+      --bg-dark: #090d16;
+      --accent-yellow: #ffcc00;
+      --accent-cyan: #00e5ff;
+      --accent-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Orqa fon video va zaxira animatsion qatlami */
+    .bg-video-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.22), transparent 45%),
+                  radial-gradient(circle at 80% 30%, rgba(0, 229, 255, 0.18), transparent 45%),
+                  radial-gradient(circle at 50% 85%, rgba(255, 204, 0, 0.14), transparent 50%),
+                  #070a12;
+    }
+
+    .bg-video-wrapper video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.36;
+      filter: saturate(1.25) contrast(1.08);
+    }
+
+    .bg-video-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        180deg,
+        rgba(7, 10, 18, 0.72) 0%,
+        rgba(7, 10, 18, 0.55) 45%,
+        rgba(7, 10, 18, 0.88) 100%
+      );
+      backdrop-filter: blur(2px);
+    }
+
+    /* Suzuvchi dekorativ yorug'lik sharlari */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-16px) scale(1.04); }
+    }
+
+    .float-slow {
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    /* Karta hover va porlash animatsiyalari */
+    .game-card {
+      position: relative;
+      background: rgba(17, 24, 39, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.32s ease,
+                  box-shadow 0.32s ease,
+                  background 0.32s ease;
+    }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255, 204, 0, 0.45), rgba(0, 229, 255, 0.35), rgba(168, 85, 247, 0.45));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.32s ease;
+      pointer-events: none;
+    }
+
+    .game-card:hover {
+      transform: translateY(-8px) scale(1.015);
+      border-color: rgba(255, 204, 0, 0.45);
+      background: rgba(23, 32, 52, 0.88);
+      box-shadow: 0 22px 45px -12px rgba(0, 0, 0, 0.75),
+                  0 0 28px rgba(255, 204, 0, 0.14);
+    }
+
+    .game-card:hover::before {
+      opacity: 1;
+    }
+
+    .game-card:hover .card-icon {
+      transform: scale(1.12) rotate(-3deg);
+    }
+
+    .card-icon {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Tugma hover va bosilish effekti */
+    .btn-arcade {
+      transition: transform 0.18s ease, box-shadow 0.22s ease, filter 0.2s ease;
+    }
+    .btn-arcade:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-arcade:active {
+      transform: scale(0.96);
+    }
+
+    /* Yuklanish chizig'i yaltirashi */
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+
+    .progress-shimmer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+
+    /* Modal paydo bo'lish animatsiyasi */
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-pop {
+      animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* O'yin maydoni kanvaslari */
+    canvas.game-canvas {
+      display: block;
+      width: 100%;
+      border-radius: 16px;
+      background: #070b14;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Orqa fon video va zaxira animatsion qatlami -->
+  <div class="bg-video-wrapper" aria-hidden="true">
+    <video id="bgVideo" autoplay loop muted playsinline>
+      <source src="https://assets.mixkit.co/videos/preview/mixkit-digital-animation-of-futuristic-lines-and-grid-42785-large.mp4" type="video/mp4" />
+    </video>
+    <canvas id="bgFallbackCanvas" class="w-full h-full hidden"></canvas>
+  </div>
+  <div class="bg-video-overlay" aria-hidden="true"></div>
+
+  <!-- 1. SAYTGA KIRISH PRELOADER (0% -> 100%) -->
+  <div id="sitePreloader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#070a12]/95 backdrop-blur-xl px-6 transition-opacity duration-500">
+    <div class="max-w-md w-full text-center space-y-6">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-yellow-400 via-amber-500 to-orange-500 text-slate-950 font-black text-3xl shadow-2xl shadow-yellow-500/25 float-slow">
+        Y
+      </div>
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+          Yandex <span class="text-yellow-400">O'yinlar</span>
+        </h1>
+        <p id="siteLoaderStatus" class="text-slate-400 text-sm sm:text-base mt-2">
+          Portal tayyorlanmoqda...
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-sm font-bold">
+          <span class="text-slate-300">Yuklanmoqda...</span>
+          <span id="siteLoaderPercent" class="text-yellow-400 tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-3.5 rounded-full bg-slate-800/90 overflow-hidden p-0.5 border border-white/10">
+          <div id="siteLoaderBar" class="relative progress-shimmer h-full w-0 rounded-full bg-gradient-to-r from-yellow-400 via-amber-400 to-cyan-400 transition-all duration-100"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. O'YINGA KIRISH PRELOADER (0% -> 100%) -->
+  <div id="gamePreloader" class="fixed inset-0 z-40 hidden flex-col items-center justify-center bg-[#070a12]/92 backdrop-blur-xl px-6">
+    <div class="max-w-md w-full rounded-3xl bg-slate-900/90 border border-white/10 p-7 sm:p-8 text-center shadow-2xl space-y-6 modal-pop">
+      <div id="gameLoaderIcon" class="mx-auto w-20 h-20 rounded-2xl bg-yellow-400/15 border border-yellow-400/30 flex items-center justify-center text-4xl">
+        🎮
+      </div>
+      <div>
+        <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25 mb-2">
+          O'yin ishga tushmoqda
+        </span>
+        <h2 id="gameLoaderTitle" class="text-2xl sm:text-3xl font-extrabold text-white">O'yin</h2>
+        <p id="gameLoaderDesc" class="text-slate-400 text-sm mt-1.5">Resurslar va ovoz tizimi yuklanmoqda...</p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-sm font-bold">
+          <span class="text-slate-300">O'yin yuklanmoqda...</span>
+          <span id="gameLoaderPercent" class="text-cyan-400 tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden p-0.5 border border-white/10">
+          <div id="gameLoaderBar" class="relative progress-shimmer h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 via-purple-500 to-yellow-400 transition-all duration-100"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASOSIY PORTAL SAHIFASI -->
+  <div id="mainPortal" class="min-h-screen flex flex-col">
+    <!-- Yuqori navigatsiya paneli -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/65 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <!-- Brend logotipi -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-yellow-500/20">
+            Y
+          </div>
+          <div>
+            <div class="text-base sm:text-xl font-black tracking-tight flex items-center gap-2">
+              <span>Yandex</span>
+              <span class="text-yellow-400">O'yinlar</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Tezkor brauzer o'yinlari va jonli ovoz</p>
+          </div>
+        </div>
+
+        <!-- Ovoz va sokin musiqa boshqaruvi -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button
+            id="ambientMusicBtn"
+            type="button"
+            class="btn-arcade inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/35 shadow-lg shadow-purple-950/40"
+            title="Sokin fon musiqasini yoqish yoki o'chirish"
+          >
+            <span id="musicIcon">🎵</span>
+            <span id="musicLabel">Sokin musiqa: Yoqiq</span>
+          </button>
+
+          <button
+            id="sfxToggleBtn"
+            type="button"
+            class="btn-arcade inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border border-yellow-400/35"
+            title="Tugma va o'yin ovozlari"
+          >
+            <span id="sfxIcon">🔊</span>
+            <span id="sfxLabel" class="hidden md:inline">Ovozlar: Yoqiq</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Asosiy kontent -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 sm:space-y-12">
+      <!-- Kirish / Hero qismi -->
+      <section class="relative rounded-3xl overflow-hidden border border-white/10 bg-slate-900/55 backdrop-blur-md p-6 sm:p-10 lg:p-12 shadow-2xl">
+        <div class="max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 text-xs sm:text-sm font-semibold">
+            <span>⚡</span>
+            <span>4 ta saralangan arkada o'yini • 100% brauzerda</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white">
+            Sevimli o'yiningizni <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-cyan-400">hoziroq</span> boshlang!
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base lg:text-lg max-w-2xl leading-relaxed">
+            Har bir o'yin 0% dan 100% gacha yuklanib ochiladi, har bir bosishda jonli ovoz chiqadi va orqa fonda sokin ohang yangrab turadi.
+          </p>
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onclick="startGameWithPreloader('otishma')"
+              class="btn-arcade px-6 py-3 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl shadow-yellow-500/25"
+            >
+              🚀 Tezkor o'yin: Otishma
+            </button>
+            <div id="audioStatusHint" class="text-xs sm:text-sm text-slate-400 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+              🎧 Sokin musiqa faol (ovoz uchun ekranga bosing)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- O'yinlar katalogi -->
+      <section class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Barcha o'yinlar</h2>
+            <p class="text-slate-400 text-sm mt-1">Kartani bosing — ovoz chiqadi va 0% → 100% yuklanish boshlanadi</p>
+          </div>
+          <span class="text-xs sm:text-sm font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-400/20 px-3.5 py-1.5 rounded-full w-fit">
+            4 ta o'yin mavjud
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          <!-- 1. OTISHMA -->
+          <article
+            data-game="otishma"
+            class="game-card rounded-3xl p-6 flex flex-col justify-between cursor-pointer group"
+          >
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="card-icon w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/25 to-orange-500/25 border border-rose-400/30 flex items-center justify-center text-4xl shadow-inner">
+                  🔫
+                </div>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25">
+                  Aksiya
+                </span>
+              </div>
+              <div>
+                <h3 class="text-xl font-extrabold text-white group-hover:text-yellow-300 transition-colors">
+                  Otishma
+                </h3>
+                <p class="text-slate-400 text-sm mt-1.5 leading-relaxed">
+                  Kosmik kemani boshqaring, dushman nishonlarini yo'q qiling va maksimal ball to'plang.
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+              <span class="text-xs text-slate-400 font-medium">WASD / Sichqoncha</span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-yellow-400 group-hover:translate-x-1 transition-transform">
+                O'ynash <span>→</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- 2. FOOTBOL -->
+          <article
+            data-game="footbol"
+            class="game-card rounded-3xl p-6 flex flex-col justify-between cursor-pointer group"
+          >
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="card-icon w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-500/25 border border-emerald-400/30 flex items-center justify-center text-4xl shadow-inner">
+                  ⚽
+                </div>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                  Sport
+                </span>
+              </div>
+              <div>
+                <h3 class="text-xl font-extrabold text-white group-hover:text-yellow-300 transition-colors">
+                  Footbol
+                </h3>
+                <p class="text-slate-400 text-sm mt-1.5 leading-relaxed">
+                  Hujumchini boshqaring, darvozabonni aldab o'ting va raqib darvozasiga aniq gol urib zafar quching!
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+              <span class="text-xs text-slate-400 font-medium">Strelkalar / Sensor</span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-yellow-400 group-hover:translate-x-1 transition-transform">
+                O'ynash <span>→</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- 3. ILON -->
+          <article
+            data-game="ilon"
+            class="game-card rounded-3xl p-6 flex flex-col justify-between cursor-pointer group"
+          >
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="card-icon w-16 h-16 rounded-2xl bg-gradient-to-br from-lime-500/25 to-green-500/25 border border-lime-400/30 flex items-center justify-center text-4xl shadow-inner">
+                  🐍
+                </div>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-lime-500/15 text-lime-300 border border-lime-400/25">
+                  Klassik
+                </span>
+              </div>
+              <div>
+                <h3 class="text-xl font-extrabold text-white group-hover:text-yellow-300 transition-colors">
+                  Ilon
+                </h3>
+                <p class="text-slate-400 text-sm mt-1.5 leading-relaxed">
+                  Mevlarni yig'ib ilonni uzaytiring, devor va o'z dumingizga tegmasdan rekord o'rnating.
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+              <span class="text-xs text-slate-400 font-medium">Strelkalar / Svayp</span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-yellow-400 group-hover:translate-x-1 transition-transform">
+                O'ynash <span>→</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- 4. TOP -->
+          <article
+            data-game="top"
+            class="game-card rounded-3xl p-6 flex flex-col justify-between cursor-pointer group"
+          >
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="card-icon w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-blue-500/25 border border-cyan-400/30 flex items-center justify-center text-4xl shadow-inner">
+                  🎾
+                </div>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">
+                  Arkada
+                </span>
+              </div>
+              <div>
+                <h3 class="text-xl font-extrabold text-white group-hover:text-yellow-300 transition-colors">
+                  Top
+                </h3>
+                <p class="text-slate-400 text-sm mt-1.5 leading-relaxed">
+                  Platforma yordamida sakrayotgan to'pni ushlab qoling va barcha rangli bloklarni sindiring!
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+              <span class="text-xs text-slate-400 font-medium">Sichqoncha / Strelka</span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-yellow-400 group-hover:translate-x-1 transition-transform">
+                O'ynash <span>→</span>
+              </span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pastki qism -->
+    <footer class="border-t border-white/10 bg-slate-950/60 backdrop-blur-md py-5 px-4 text-center text-xs sm:text-sm text-slate-400">
+      Yandex O'yinlar — HTML5, CSS3 va JavaScript asosida yaratilgan interaktiv o'yinlar portali.
+    </footer>
+  </div>
+
+  <!-- O'YIN MODAL OYNASI -->
+  <div id="gameModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/85 backdrop-blur-lg p-3 sm:p-6 overflow-y-auto">
+    <div class="modal-pop w-full max-w-4xl rounded-3xl bg-slate-900/95 border border-white/15 shadow-2xl overflow-hidden my-auto">
+      <!-- Modal sarlavhasi -->
+      <div class="px-4 sm:px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+        <div class="flex items-center gap-3">
+          <span id="modalGameIcon" class="text-2xl sm:text-3xl">🎮</span>
+          <div>
+            <h3 id="modalGameTitle" class="text-lg sm:text-xl font-extrabold text-white">O'yin</h3>
+            <p id="modalGameHint" class="text-xs text-slate-400">Boshqaruv ko'rsatmasi</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="px-3.5 py-1.5 rounded-xl bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 font-extrabold text-sm tabular-nums">
+            <span id="scoreLabelText">Ball</span>: <span id="gameScoreValue">0</span>
+          </div>
+
+          <button
+            id="restartGameBtn"
+            type="button"
+            class="btn-arcade px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/30 text-xs sm:text-sm font-bold"
+          >
+            🔄 Qayta
+          </button>
+
+          <button
+            id="closeGameBtn"
+            type="button"
+            class="btn-arcade px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs sm:text-sm font-bold"
+          >
+            ✕ Chiqish
+          </button>
+        </div>
+      </div>
+
+      <!-- O'yin maydoni -->
+      <div class="p-4 sm:p-6 space-y-4">
+        <div id="gameStageContainer" class="relative w-full">
+          <!-- Dinamik canvas shu yerda joylashadi -->
+        </div>
+
+        <!-- Mobil / sensor tugmalar (kerakli o'yinlar uchun) -->
+        <div id="touchControlsBar" class="hidden flex-wrap items-center justify-center gap-3 pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. WEBAUDIO API OVOZ VA SOKIN MUSIQA TIZIMI
+       ========================================================================= */
+    const SoundSystem = (() => {
+      let ctx = null;
+      let sfxEnabled = true;
+      let ambientEnabled = true;
+      let ambientTimer = null;
+      let noteIndex = 0;
+
+      // Sokin pentatonik / ambient akkord notalari (Hz)
+      const calmNotes = [261.63, 329.63, 392.00, 493.88, 440.00, 329.63, 293.66, 392.00];
+
+      function ensureContext() {
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+        } catch (err) {
+          console.warn("AudioContext ishga tushmadi:", err);
+        }
+        return ctx;
+      }
+
+      function playTone({ freq = 440, endFreq = null, duration = 0.14, type = 'sine', gain = 0.12, delay = 0 }) {
+        if (!sfxEnabled) return;
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.linearRampToValueAtTime(gain, now + 0.015);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // Ovoz xatosi o'yinni to'xtatmasin
+        }
+      }
+
+      function playAmbientStep() {
+        if (!ambientEnabled) return;
+        const audioCtx = ensureContext();
+        if (!audioCtx || audioCtx.state !== 'running') return;
+
+        try {
+          const freq = calmNotes[noteIndex % calmNotes.length];
+          noteIndex++;
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gainNode = audioCtx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(900, now);
+
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.linearRampToValueAtTime(0.035, now + 0.45);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+          osc.connect(filter);
+          filter.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + 2.25);
+        } catch (err) {
+          // Xavfsiz o'tkazib yuborish
+        }
+      }
+
+      function startAmbientLoop() {
+        stopAmbientLoop();
+        ambientTimer = setInterval(playAmbientStep, 1600);
+      }
+
+      function stopAmbientLoop() {
+        if (ambientTimer) {
+          clearInterval(ambientTimer);
+          ambientTimer = null;
+        }
+      }
+
+      function unlockAndStartAmbient() {
+        const audioCtx = ensureContext();
+        if (audioCtx && audioCtx.state === 'running' && ambientEnabled && !ambientTimer) {
+          playAmbientStep();
+          startAmbientLoop();
+        }
+      }
+
+      return {
+        unlockAndStartAmbient,
+        hoverCard() {
+          playTone({ freq: 620, endFreq: 760, duration: 0.06, type: 'triangle', gain: 0.045 });
+        },
+        clickUI() {
+          playTone({ freq: 520, endFreq: 880, duration: 0.11, type: 'sine', gain: 0.11 });
+        },
+        shoot() {
+          playTone({ freq: 980, endFreq: 210, duration: 0.12, type: 'sawtooth', gain: 0.09 });
+        },
+        explosion() {
+          playTone({ freq: 180, endFreq: 42, duration: 0.25, type: 'square', gain: 0.11 });
+        },
+        kick() {
+          playTone({ freq: 160, endFreq: 65, duration: 0.13, type: 'triangle', gain: 0.16 });
+        },
+        goal() {
+          playTone({ freq: 523.25, duration: 0.14, type: 'triangle', gain: 0.13, delay: 0 });
+          playTone({ freq: 659.25, duration: 0.14, type: 'triangle', gain: 0.13, delay: 0.12 });
+          playTone({ freq: 783.99, duration: 0.26, type: 'triangle', gain: 0.14, delay: 0.24 });
+        },
+        eat() {
+          playTone({ freq: 440, endFreq: 880, duration: 0.1, type: 'sine', gain: 0.12 });
+        },
+        bounce() {
+          playTone({ freq: 360, endFreq: 540, duration: 0.08, type: 'sine', gain: 0.1 });
+        },
+        brick() {
+          playTone({ freq: 680, endFreq: 920, duration: 0.09, type: 'triangle', gain: 0.1 });
+        },
+        gameOver() {
+          playTone({ freq: 310, endFreq: 110, duration: 0.35, type: 'sawtooth', gain: 0.12 });
+        },
+        toggleAmbient() {
+          ambientEnabled = !ambientEnabled;
+          if (ambientEnabled) {
+            unlockAndStartAmbient();
+            playTone({ freq: 587.33, endFreq: 880, duration: 0.15, type: 'sine', gain: 0.09 });
+          } else {
+            stopAmbientLoop();
+          }
+          return ambientEnabled;
+        },
+        toggleSfx() {
+          sfxEnabled = !sfxEnabled;
+          if (sfxEnabled) {
+            ensureContext();
+            playTone({ freq: 660, endFreq: 880, duration: 0.1, type: 'sine', gain: 0.1 });
+          }
+          return sfxEnabled;
+        },
+        isAmbientEnabled: () => ambientEnabled,
+        isSfxEnabled: () => sfxEnabled
+      };
+    })();
+
+    /* =========================================================================
+       2. ORQA FON VIDEO VA ZAXIRA KANVAS
+       ========================================================================= */
+    (() => {
+      const video = document.getElementById('bgVideo');
+      const fallbackCanvas = document.getElementById('bgFallbackCanvas');
+      if (!video || !fallbackCanvas) return;
+
+      const ctx = fallbackCanvas.getContext('2d');
+      let animId = null;
+      let particles = [];
+
+      function startFallbackCanvas() {
+        fallbackCanvas.classList.remove('hidden');
+        const resize = () => {
+          fallbackCanvas.width = window.innerWidth;
+          fallbackCanvas.height = window.innerHeight;
+          particles = Array.from({ length: 42 }, () => ({
+            x: Math.random() * fallbackCanvas.width,
+            y: Math.random() * fallbackCanvas.height,
+            r: 1.5 + Math.random() * 3.5,
+            vx: (Math.random() - 0.5) * 0.7,
+            vy: (Math.random() - 0.5) * 0.7
+          }));
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        const draw = () => {
+          ctx.clearRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+          ctx.fillStyle = 'rgba(255, 204, 0, 0.25)';
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0) p.x = fallbackCanvas.width;
+            if (p.x > fallbackCanvas.width) p.x = 0;
+            if (p.y < 0) p.y = fallbackCanvas.height;
+            if (p.y > fallbackCanvas.height) p.y = 0;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          animId = requestAnimationFrame(draw);
+        };
+        if (!animId) draw();
+      }
+
+      video.addEventListener('error', startFallbackCanvas);
+      setTimeout(() => {
+        if (video.readyState === 0) {
+          startFallbackCanvas();
+        }
+      }, 2200);
+    })();
+
+    /* =========================================================================
+       3. PRELOADER (0% -> 100%) FUNKSIYALARI
+       ========================================================================= */
+    function runProgressLoader({ barEl, percentEl, statusEl = null, durationMs = 1100, onComplete }) {
+      let current = 0;
+      const startTime = performance.now();
+
+      if (barEl) barEl.style.width = '0%';
+      if (percentEl) percentEl.textContent = '0%';
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(100, Math.round((elapsed / durationMs) * 100));
+        current = Math.max(current, progress);
+
+        if (barEl) barEl.style.width = `${current}%`;
+        if (percentEl) percentEl.textContent = `${current}%`;
+
+        if (statusEl) {
+          if (current < 35) statusEl.textContent = "Grafika va sahna tayyorlanmoqda...";
+          else if (current < 75) statusEl.textContent = "Ovoz va boshqaruv sozlanmoqda...";
+          else if (current < 100) statusEl.textContent = "Deyarli tayyor...";
+          else statusEl.textContent = "Tayyor!";
+        }
+
+        if (current < 100) {
+          requestAnimationFrame(step);
+        } else {
+          setTimeout(() => {
+            if (typeof onComplete === 'function') onComplete();
+          }, 160);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    // Sayt ochilganda 0% -> 100% yuklash
+    window.addEventListener('DOMContentLoaded', () => {
+      const sitePreloader = document.getElementById('sitePreloader');
+      const siteBar = document.getElementById('siteLoaderBar');
+      const sitePercent = document.getElementById('siteLoaderPercent');
+      const siteStatus = document.getElementById('siteLoaderStatus');
+
+      runProgressLoader({
+        barEl: siteBar,
+        percentEl: sitePercent,
+        statusEl: siteStatus,
+        durationMs: 1200,
+        onComplete: () => {
+          sitePreloader.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => {
+            sitePreloader.style.display = 'none';
+          }, 500);
+        }
+      });
+
+      // Har qanday foydalanuvchi harakatida sokin musiqani faollashtirish
+      ['pointerdown', 'keydown'].forEach((evtName) => {
+        document.addEventListener(evtName, () => {
+          SoundSystem.unlockAndStartAmbient();
+          const hint = document.getElementById('audioStatusHint');
+          if (hint && SoundSystem.isAmbientEnabled()) {
+            hint.textContent = "🎶 Sokin musiqa va ovozlar faol";
+          }
+        }, { passive: true });
+      });
+    });
+
+    /* =========================================================================
+       4. O'YINLAR METAMA'LUMOTI VA BOSHQARUVI
+       ========================================================================= */
+    const GAMES_META = {
+      otishma: {
+        title: "Otishma",
+        icon: "🔫",
+        desc: "Kosmik kemani boshqaring va dushman nishonlarini yo'q qiling!",
+        hint: "Harakat: Strelkalar / WASD / Sichqoncha • Otish: Probel yoki Bosish",
+        scoreLabel: "Ball"
+      },
+      footbol: {
+        title: "Footbol",
+        icon: "⚽",
+        desc: "Darvozabonni aldab o'tib, to'pni darvozaga aniq yo'llang!",
+        hint: "Harakat: Strelkalar / WASD • Zarba (Gol): Probel yoki Tugma",
+        scoreLabel: "Gollar"
+      },
+      ilon: {
+        title: "Ilon",
+        icon: "🐍",
+        desc: "Mevlarni yig'ing, o'sishda davom eting va to'qnashuvdan saqlaning!",
+        hint: "Yo'nalish: Strelkalar / WASD / Ekranda surish (Svayp)",
+        scoreLabel: "Ball"
+      },
+      top: {
+        title: "Top",
+        icon: "🎾",
+        desc: "Platforma bilan to'pni qaytaring va barcha bloklarni sindiring!",
+        hint: "Platforma: Sichqoncha / Strelkalar / Sensor",
+        scoreLabel: "Ball"
+      }
+    };
+
+    let activeGameKey = null;
+    let activeGameInstance = null;
+
+    function startGameWithPreloader(gameKey) {
+      const meta = GAMES_META[gameKey];
+      if (!meta) return;
+
+      SoundSystem.clickUI();
+      SoundSystem.unlockAndStartAmbient();
+
+      const preloader = document.getElementById('gamePreloader');
+      const iconEl = document.getElementById('gameLoaderIcon');
+      const titleEl = document.getElementById('gameLoaderTitle');
+      const descEl = document.getElementById('gameLoaderDesc');
+      const barEl = document.getElementById('gameLoaderBar');
+      const percentEl = document.getElementById('gameLoaderPercent');
+
+      iconEl.textContent = meta.icon;
+      titleEl.textContent = meta.title;
+      descEl.textContent = meta.desc;
+      preloader.classList.remove('hidden');
+      preloader.classList.add('flex');
+
+      runProgressLoader({
+        barEl,
+        percentEl,
+        durationMs: 1050,
+        onComplete: () => {
+          preloader.classList.add('hidden');
+          preloader.classList.remove('flex');
+          openGameModal(gameKey);
+        }
+      });
+    }
+
+    function openGameModal(gameKey) {
+      cleanupActiveGame();
+      activeGameKey = gameKey;
+
+      const meta = GAMES_META[gameKey];
+      const modal = document.getElementById('gameModal');
+      document.getElementById('modalGameIcon').textContent = meta.icon;
+      document.getElementById('modalGameTitle').textContent = meta.title;
+      document.getElementById('modalGameHint').textContent = meta.hint;
+      document.getElementById('scoreLabelText').textContent = meta.scoreLabel;
+      document.getElementById('gameScoreValue').textContent = '0';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      launchGameEngine(gameKey);
+    }
+
+    function closeGameModal() {
+      SoundSystem.clickUI();
+      cleanupActiveGame();
+      const modal = document.getElementById('gameModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function restartActiveGame() {
+      if (!activeGameKey) return;
+      SoundSystem.clickUI();
+      cleanupActiveGame();
+      document.getElementById('gameScoreValue').textContent = '0';
+      launchGameEngine(activeGameKey);
+    }
+
+    function cleanupActiveGame() {
+      if (activeGameInstance && typeof activeGameInstance.destroy === 'function') {
+        activeGameInstance.destroy();
+      }
+      activeGameInstance = null;
+      const stage = document.getElementById('gameStageContainer');
+      const touchBar = document.getElementById('touchControlsBar');
+      if (stage) stage.innerHTML = '';
+      if (touchBar) {
+        touchBar.innerHTML = '';
+        touchBar.classList.add('hidden');
+      }
+    }
+
+    function setScore(val) {
+      const el = document.getElementById('gameScoreValue');
+      if (el) el.textContent = String(val);
+    }
+
+    /* =========================================================================
+       5. TO'RTTA O'YIN DVIGATELI (OTISHMA, FOOTBOL, ILON, TOP)
+       ========================================================================= */
+    function launchGameEngine(gameKey) {
+      const stage = document.getElementById('gameStageContainer');
+      const touchBar = document.getElementById('touchControlsBar');
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'game-canvas';
+      stage.appendChild(canvas);
+
+      const ctx = canvas.getContext('2d');
+
+      function fitCanvas(aspectRatio = 16 / 10) {
+        const w = Math.max(280, stage.clientWidth || 720);
+        const maxH = Math.min(window.innerHeight * 0.56, 520);
+        const h = Math.min(maxH, Math.round(w / aspectRatio));
+        canvas.width = w;
+        canvas.height = Math.max(260, h);
+      }
+
+      if (gameKey === 'otishma') {
+        activeGameInstance = createShooterGame(canvas, ctx, fitCanvas, touchBar);
+      } else if (gameKey === 'footbol') {
+        activeGameInstance = createFootballGame(canvas, ctx, fitCanvas, touchBar);
+      } else if (gameKey === 'ilon') {
+        activeGameInstance = createSnakeGame(canvas, ctx, fitCanvas, touchBar);
+      } else if (gameKey === 'top') {
+        activeGameInstance = createBreakoutGame(canvas, ctx, fitCanvas, touchBar);
+      }
+    }
+
+    /* --- O'YIN 1: OTISHMA --- */
+    function createShooterGame(canvas, ctx, fitCanvas, touchBar) {
+      fitCanvas(16 / 10);
+      let animId = null;
+      let score = 0;
+      let gameOver = false;
+      let keys = {};
+      let lastShot = 0;
+      let spawnTimer = 0;
+
+      const player = {
+        x: canvas.width / 2,
+        y: canvas.height - 44,
+        r: 18,
+        speed: 5.2
+      };
+
+      let bullets = [];
+      let enemies = [];
+      let stars = Array.from({ length: 45 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        s: 0.8 + Math.random() * 2.2
+      }));
+
+      function shootBullet() {
+        if (gameOver) return;
+        const now = performance.now();
+        if (now - lastShot < 180) return;
+        lastShot = now;
+        bullets.push({ x: player.x, y: player.y - 20, vy: -8.5 });
+        SoundSystem.shoot();
+      }
+
+      function onKeyDown(e) {
+        keys[e.key.toLowerCase()] = true;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          shootBullet();
+        }
+      }
+      function onKeyUp(e) {
+        keys[e.key.toLowerCase()] = false;
+      }
+
+      function onPointerMove(e) {
+        const rect = canvas.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        player.x = Math.max(player.r + 8, Math.min(canvas.width - player.r - 8, px));
+      }
+
+      function onPointerDown(e) {
+        onPointerMove(e);
+        shootBullet();
+      }
+
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+      canvas.addEventListener('pointermove', onPointerMove);
+      canvas.addEventListener('pointerdown', onPointerDown);
+
+      touchBar.classList.remove('hidden');
+      touchBar.classList.add('flex');
+      const fireBtn = document.createElement('button');
+      fireBtn.type = 'button';
+      fireBtn.className = 'btn-arcade px-6 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-sm shadow-lg';
+      fireBtn.textContent = '🔥 Otish';
+      fireBtn.onclick = shootBullet;
+      touchBar.appendChild(fireBtn);
+
+      function spawnEnemy() {
+        const r = 16 + Math.random() * 10;
+        enemies.push({
+          x: r + 14 + Math.random() * Math.max(40, canvas.width - 2 * (r + 14)),
+          y: -r,
+          r,
+          vy: 1.7 + Math.min(3.5, score * 0.04) + Math.random() * 1.1
+        });
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Yulduzlar
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        for (const st of stars) {
+          st.y += st.s;
+          if (st.y > canvas.height) { st.y = 0; st.x = Math.random() * canvas.width; }
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.s * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (!gameOver) {
+          if (keys['arrowleft'] || keys['a']) player.x -= player.speed;
+          if (keys['arrowright'] || keys['d']) player.x += player.speed;
+          if (keys['arrowup'] || keys['w']) player.y -= player.speed * 0.85;
+          if (keys['arrowdown'] || keys['s']) player.y += player.speed * 0.85;
+
+          player.x = Math.max(player.r + 8, Math.min(canvas.width - player.r - 8, player.x));
+          player.y = Math.max(60, Math.min(canvas.height - player.r - 10, player.y));
+
+          spawnTimer++;
+          const interval = Math.max(24, 58 - Math.floor(score / 4));
+          if (spawnTimer >= interval) {
+            spawnTimer = 0;
+            spawnEnemy();
+          }
+
+          // O'qlar
+          for (let i = bullets.length - 1; i >= 0; i--) {
+            bullets[i].y += bullets[i].vy;
+            if (bullets[i].y < -15) bullets.splice(i, 1);
+          }
+
+          // Dushmanlar
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const en = enemies[i];
+            en.y += en.vy;
+
+            // O'q bilan to'qnashuv
+            let hit = false;
+            for (let j = bullets.length - 1; j >= 0; j--) {
+              const dx = bullets[j].x - en.x;
+              const dy = bullets[j].y - en.y;
+              if (Math.hypot(dx, dy) < en.r + 6) {
+                bullets.splice(j, 1);
+                enemies.splice(i, 1);
+                score += 10;
+                setScore(score);
+                SoundSystem.explosion();
+                hit = true;
+                break;
+              }
+            }
+            if (hit) continue;
+
+            // Kema bilan to'qnashuv yoki pastga tushish
+            if (Math.hypot(player.x - en.x, player.y - en.y) < player.r + en.r - 3 || en.y - en.r > canvas.height) {
+              gameOver = true;
+              SoundSystem.gameOver();
+              break;
+            }
+          }
+        }
+
+        // O'qlarni chizish
+        ctx.fillStyle = '#00e5ff';
+        for (const b of bullets) {
+          ctx.beginPath();
+          ctx.roundRect(b.x - 3, b.y - 10, 6, 14, 3);
+          ctx.fill();
+        }
+
+        // Dushmanlarni chizish
+        for (const en of enemies) {
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fecdd3';
+          ctx.beginPath();
+          ctx.arc(en.x, en.y, en.r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // O'yinchi kemasi
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y - player.r);
+        ctx.lineTo(player.x - player.r, player.y + player.r);
+        ctx.lineTo(player.x, player.y + player.r * 0.55);
+        ctx.lineTo(player.x + player.r, player.y + player.r);
+        ctx.closePath();
+        ctx.fill();
+
+        if (gameOver) {
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.72)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 28px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText("O'yin tugadi!", canvas.width / 2, canvas.height / 2 - 12);
+          ctx.fillStyle = '#ffcc00';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.fillText(`Yakuniy ball: ${score}`, canvas.width / 2, canvas.height / 2 + 22);
+          return;
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      loop();
+
+      return {
+        destroy() {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          canvas.removeEventListener('pointermove', onPointerMove);
+          canvas.removeEventListener('pointerdown', onPointerDown);
+        }
+      };
+    }
+
+    /* --- O'YIN 2: FOOTBOL --- */
+    function createFootballGame(canvas, ctx, fitCanvas, touchBar) {
+      fitCanvas(16 / 10);
+      let animId = null;
+      let goals = 0;
+      let keys = {};
+      let goalBannerTimer = 0;
+
+      const goalWidth = Math.min(150, canvas.width * 0.26);
+      const goalLeft = (canvas.width - goalWidth) / 2;
+      const goalTop = 18;
+
+      const player = {
+        x: canvas.width / 2,
+        y: canvas.height - 65,
+        r: 17,
+        speed: 4.5
+      };
+
+      const keeper = {
+        x: canvas.width / 2,
+        y: goalTop + 28,
+        w: 56,
+        h: 14,
+        vx: 2.6
+      };
+
+      const ball = {
+        x: canvas.width / 2,
+        y: canvas.height - 95,
+        r: 11,
+        vx: 0,
+        vy: 0
+      };
+
+      function resetPositions() {
+        player.x = canvas.width / 2;
+        player.y = canvas.height - 65;
+        ball.x = player.x;
+        ball.y = player.y - player.r - ball.r;
+        ball.vx = 0;
+        ball.vy = 0;
+      }
+
+      function shootBall() {
+        const dist = Math.hypot(ball.x - player.x, ball.y - player.y);
+        if (dist < player.r + ball.r + 22) {
+          const aimOffset = (Math.random() - 0.5) * 3.5;
+          ball.vx = aimOffset;
+          ball.vy = -8.5;
+          SoundSystem.kick();
+        }
+      }
+
+      function onKeyDown(e) {
+        keys[e.key.toLowerCase()] = true;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          shootBall();
+        }
+      }
+      function onKeyUp(e) {
+        keys[e.key.toLowerCase()] = false;
+      }
+
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      touchBar.classList.remove('hidden');
+      touchBar.classList.add('flex');
+      const kickBtn = document.createElement('button');
+      kickBtn.type = 'button';
+      kickBtn.className = 'btn-arcade px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm shadow-lg';
+      kickBtn.textContent = '⚽ Zarba (Gol)';
+      kickBtn.onclick = shootBall;
+      touchBar.appendChild(kickBtn);
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Yashil maydon chiziqlari
+        ctx.fillStyle = '#0f3d28';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+        ctx.beginPath();
+        ctx.moveTo(14, canvas.height / 2);
+        ctx.lineTo(canvas.width - 14, canvas.height / 2);
+        ctx.stroke();
+
+        // Darvoza
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(goalLeft, goalTop, goalWidth, 24);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(goalLeft, goalTop, goalWidth, 24);
+
+        // O'yinchi harakati
+        if (keys['arrowleft'] || keys['a']) player.x -= player.speed;
+        if (keys['arrowright'] || keys['d']) player.x += player.speed;
+        if (keys['arrowup'] || keys['w']) player.y -= player.speed;
+        if (keys['arrowdown'] || keys['s']) player.y += player.speed;
+
+        player.x = Math.max(26, Math.min(canvas.width - 26, player.x));
+        player.y = Math.max(goalTop + 45, Math.min(canvas.height - 26, player.y));
+
+        // Darvozabon harakati
+        keeper.x += keeper.vx;
+        if (keeper.x - keeper.w / 2 < goalLeft - 18 || keeper.x + keeper.w / 2 > goalLeft + goalWidth + 18) {
+          keeper.vx *= -1;
+        }
+
+        // To'p harakati va o'yinchi bilan yaqinlikda olib yurish
+        const dxp = ball.x - player.x;
+        const dyp = ball.y - player.y;
+        const distP = Math.hypot(dxp, dyp);
+        if (distP < player.r + ball.r && Math.hypot(ball.vx, ball.vy) < 2) {
+          ball.x = player.x + (dxp / (distP || 1)) * (player.r + ball.r);
+          ball.y = player.y + (dyp / (distP || 1)) * (player.r + ball.r);
+        }
+
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        ball.vx *= 0.985;
+        ball.vy *= 0.985;
+
+        // Yon devorlardan qaytish
+        if (ball.x - ball.r < 16) { ball.x = 16 + ball.r; ball.vx = Math.abs(ball.vx); }
+        if (ball.x + ball.r > canvas.width - 16) { ball.x = canvas.width - 16 - ball.r; ball.vx = -Math.abs(ball.vx); }
+        if (ball.y + ball.r > canvas.height - 16) { ball.y = canvas.height - 16 - ball.r; ball.vy = -Math.abs(ball.vy) * 0.7; }
+
+        // Darvozabon to'pni qaytarishi
+        if (
+          ball.x + ball.r > keeper.x - keeper.w / 2 &&
+          ball.x - ball.r < keeper.x + keeper.w / 2 &&
+          ball.y - ball.r < keeper.y + keeper.h / 2 &&
+          ball.y + ball.r > keeper.y - keeper.h / 2
+        ) {
+          ball.vy = Math.abs(ball.vy) * 0.85 + 2.5;
+          SoundSystem.bounce();
+        }
+
+        // GOL tekshiruvi
+        if (
+          ball.x > goalLeft + 4 &&
+          ball.x < goalLeft + goalWidth - 4 &&
+          ball.y - ball.r <= goalTop + 22
+        ) {
+          goals += 1;
+          setScore(goals);
+          goalBannerTimer = 65;
+          SoundSystem.goal();
+          resetPositions();
+        } else if (ball.y - ball.r < 14) {
+          ball.y = 14 + ball.r;
+          ball.vy = Math.abs(ball.vy) * 0.7;
+        }
+
+        // Darvozabonni chizish
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(keeper.x - keeper.w / 2, keeper.y - keeper.h / 2, keeper.w, keeper.h, 6);
+        ctx.fill();
+
+        // Hujumchini chizish
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // To'pni chizish
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (goalBannerTimer > 0) {
+          goalBannerTimer--;
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.95)';
+          ctx.font = '900 32px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText("GOOOOL! ⚽", canvas.width / 2, canvas.height / 2);
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      loop();
+
+      return {
+        destroy() {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+        }
+      };
+    }
+
+    /* --- O'YIN 3: ILON --- */
+    function createSnakeGame(canvas, ctx, fitCanvas, touchBar) {
+      fitCanvas(16 / 10);
+      const gridSize = 20;
+      const cols = Math.floor(canvas.width / gridSize);
+      const rows = Math.floor(canvas.height / gridSize);
+      canvas.width = cols * gridSize;
+      canvas.height = rows * gridSize;
+
+      let snake = [
+        { x: Math.floor(cols / 2), y: Math.floor(rows / 2) },
+        { x: Math.floor(cols / 2) - 1, y: Math.floor(rows / 2) },
+        { x: Math.floor(cols / 2) - 2, y: Math.floor(rows / 2) }
+      ];
+      let dir = { x: 1, y: 0 };
+      let nextDir = { x: 1, y: 0 };
+      let food = spawnFood();
+      let score = 0;
+      let gameOver = false;
+      let tickCounter = 0;
+      let animId = null;
+
+      function spawnFood() {
+        while (true) {
+          const fx = Math.floor(Math.random() * cols);
+          const fy = Math.floor(Math.random() * rows);
+          if (!snake.some((seg) => seg.x === fx && seg.y === fy)) {
+            return { x: fx, y: fy };
+          }
+        }
+      }
+
+      function setDirection(nx, ny) {
+        if (nx === -dir.x && ny === -dir.y) return;
+        nextDir = { x: nx, y: ny };
+      }
+
+      function onKeyDown(e) {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') setDirection(0, -1);
+        else if (k === 'arrowdown' || k === 's') setDirection(0, 1);
+        else if (k === 'arrowleft' || k === 'a') setDirection(-1, 0);
+        else if (k === 'arrowright' || k === 'd') setDirection(1, 0);
+      }
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      function onTouchStart(e) {
+        if (e.touches.length > 0) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }
+      function onTouchEnd(e) {
+        if (e.changedTouches.length > 0) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 20) {
+            setDirection(dx > 0 ? 1 : -1, 0);
+          } else if (Math.abs(dy) > 20) {
+            setDirection(0, dy > 0 ? 1 : -1);
+          }
+        }
+      }
+
+      window.addEventListener('keydown', onKeyDown);
+      canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+      canvas.addEventListener('touchend', onTouchEnd, { passive: true });
+
+      touchBar.classList.remove('hidden');
+      touchBar.classList.add('flex');
+      const dpad = [
+        { label: '⬆️', x: 0, y: -1 },
+        { label: '⬇️', x: 0, y: 1 },
+        { label: '⬅️', x: -1, y: 0 },
+        { label: '➡️', x: 1, y: 0 }
+      ];
+      for (const b of dpad) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-arcade px-4 py-2 rounded-xl bg-lime-500/20 text-lime-200 border border-lime-400/30 font-bold text-base';
+        btn.textContent = b.label;
+        btn.onclick = () => setDirection(b.x, b.y);
+        touchBar.appendChild(btn);
+      }
+
+      function loop() {
+        tickCounter++;
+        const speedDelay = Math.max(5, 9 - Math.floor(score / 50));
+
+        if (!gameOver && tickCounter >= speedDelay) {
+          tickCounter = 0;
+          dir = { ...nextDir };
+          const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+          if (
+            head.x < 0 || head.x >= cols ||
+            head.y < 0 || head.y >= rows ||
+            snake.some((s) => s.x === head.x && s.y === head.y)
+          ) {
+            gameOver = true;
+            SoundSystem.gameOver();
+          } else {
+            snake.unshift(head);
+            if (head.x === food.x && head.y === food.y) {
+              score += 10;
+              setScore(score);
+              SoundSystem.eat();
+              food = spawnFood();
+            } else {
+              snake.pop();
+            }
+          }
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Yengil panjara
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += gridSize) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += gridSize) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // Meva
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(
+          food.x * gridSize + gridSize / 2,
+          food.y * gridSize + gridSize / 2,
+          gridSize * 0.4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        // Ilon
+        snake.forEach((seg, idx) => {
+          ctx.fillStyle = idx === 0 ? '#a3e635' : '#4ade80';
+          ctx.beginPath();
+          ctx.roundRect(
+            seg.x * gridSize + 2,
+            seg.y * gridSize + 2,
+            gridSize - 4,
+            gridSize - 4,
+            6
+          );
+          ctx.fill();
+        });
+
+        if (gameOver) {
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.75)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 28px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText("Ilon to'xtadi!", canvas.width / 2, canvas.height / 2 - 12);
+          ctx.fillStyle = '#a3e635';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.fillText(`To'plangan ball: ${score}`, canvas.width / 2, canvas.height / 2 + 22);
+          return;
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      loop();
+
+      return {
+        destroy() {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('keydown', onKeyDown);
+          canvas.removeEventListener('touchstart', onTouchStart);
+          canvas.removeEventListener('touchend', onTouchEnd);
+        }
+      };
+    }
+
+    /* --- O'YIN 4: TOP (BREAKOUT ARKADA) --- */
+    function createBreakoutGame(canvas, ctx, fitCanvas) {
+      fitCanvas(16 / 10);
+      let animId = null;
+      let score = 0;
+      let finished = false;
+      let won = false;
+      let keys = {};
+
+      const paddle = {
+        w: Math.max(85, canvas.width * 0.16),
+        h: 13,
+        x: canvas.width / 2,
+        y: canvas.height - 28,
+        speed: 6.5
+      };
+      paddle.x = canvas.width / 2 - paddle.w / 2;
+
+      const ball = {
+        x: canvas.width / 2,
+        y: paddle.y - 12,
+        r: 9,
+        vx: 3.6,
+        vy: -3.8
+      };
+
+      const rows = 4;
+      const cols = 7;
+      const gap = 8;
+      const topOffset = 34;
+      const sidePad = 24;
+      const brickW = (canvas.width - sidePad * 2 - gap * (cols - 1)) / cols;
+      const brickH = 20;
+      const palette = ['#ffcc00', '#00e5ff', '#a855f7', '#f43f5e'];
+
+      let bricks = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          bricks.push({
+            x: sidePad + c * (brickW + gap),
+            y: topOffset + r * (brickH + gap),
+            w: brickW,
+            h: brickH,
+            color: palette[r % palette.length],
+            alive: true
+          });
+        }
+      }
+
+      function onKeyDown(e) { keys[e.key.toLowerCase()] = true; }
+      function onKeyUp(e) { keys[e.key.toLowerCase()] = false; }
+      function onPointerMove(e) {
+        const rect = canvas.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        paddle.x = Math.max(10, Math.min(canvas.width - paddle.w - 10, px - paddle.w / 2));
+      }
+
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+      canvas.addEventListener('pointermove', onPointerMove);
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!finished) {
+          if (keys['arrowleft'] || keys['a']) paddle.x -= paddle.speed;
+          if (keys['arrowright'] || keys['d']) paddle.x += paddle.speed;
+          paddle.x = Math.max(10, Math.min(canvas.width - paddle.w - 10, paddle.x));
+
+          ball.x += ball.vx;
+          ball.y += ball.vy;
+
+          if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); SoundSystem.bounce(); }
+          if (ball.x + ball.r > canvas.width) { ball.x = canvas.width - ball.r; ball.vx = -Math.abs(ball.vx); SoundSystem.bounce(); }
+          if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); SoundSystem.bounce(); }
+
+          // Platforma bilan to'qnashuv
+          if (
+            ball.vy > 0 &&
+            ball.y + ball.r >= paddle.y &&
+            ball.y - ball.r <= paddle.y + paddle.h &&
+            ball.x >= paddle.x &&
+            ball.x <= paddle.x + paddle.w
+          ) {
+            const hitPos = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+            ball.vx = hitPos * 4.8;
+            ball.vy = -Math.abs(ball.vy);
+            SoundSystem.bounce();
+          }
+
+          // Bloklar bilan to'qnashuv
+          for (const b of bricks) {
+            if (!b.alive) continue;
+            if (
+              ball.x + ball.r > b.x &&
+              ball.x - ball.r < b.x + b.w &&
+              ball.y + ball.r > b.y &&
+              ball.y - ball.r < b.y + b.h
+            ) {
+              b.alive = false;
+              ball.vy *= -1;
+              score += 15;
+              setScore(score);
+              SoundSystem.brick();
+              break;
+            }
+          }
+
+          if (bricks.every((b) => !b.alive)) {
+            finished = true;
+            won = true;
+            SoundSystem.goal();
+          } else if (ball.y - ball.r > canvas.height) {
+            finished = true;
+            won = false;
+            SoundSystem.gameOver();
+          }
+        }
+
+        // Bloklarni chizish
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(b.x, b.y, b.w, b.h, 6);
+          ctx.fill();
+        }
+
+        // Platformani chizish
+        ctx.fillStyle = '#00e5ff';
+        ctx.beginPath();
+        ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 8);
+        ctx.fill();
+
+        // To'pni chizish
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (finished) {
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.76)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = won ? '#4ade80' : '#ffffff';
+          ctx.font = '800 28px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(won ? "G'alaba! Barcha bloklar sindirildi!" : "To'p tushib ketdi!", canvas.width / 2, canvas.height / 2 - 12);
+          ctx.fillStyle = '#ffcc00';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.fillText(`Yakuniy ball: ${score}`, canvas.width / 2, canvas.height / 2 + 22);
+          return;
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      loop();
+
+      return {
+        destroy() {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          canvas.removeEventListener('pointermove', onPointerMove);
+        }
+      };
+    }
+
+    /* =========================================================================
+       6. UI HODISALARI (KARTALAR, TUGMALAR, MUSIQA VA OVOZ)
+       ========================================================================= */
+    document.querySelectorAll('.game-card').forEach((card) => {
+      card.addEventListener('mouseenter', () => {
+        SoundSystem.hoverCard();
+      });
+      card.addEventListener('click', () => {
+        const key = card.getAttribute('data-game');
+        startGameWithPreloader(key);
+      });
+    });
+
+    document.getElementById('closeGameBtn').addEventListener('click', closeGameModal);
+    document.getElementById('restartGameBtn').addEventListener('click', restartActiveGame);
+
+    document.getElementById('ambientMusicBtn').addEventListener('click', () => {
+      const enabled = SoundSystem.toggleAmbient();
+      document.getElementById('musicIcon').textContent = enabled ? '🎵' : '🔇';
+      document.getElementById('musicLabel').textContent = enabled ? 'Sokin musiqa: Yoqiq' : "Sokin musiqa: O'chiq";
+    });
+
+    document.getElementById('sfxToggleBtn').addEventListener('click', () => {
+      const enabled = SoundSystem.toggleSfx();
+      document.getElementById('sfxIcon').textContent = enabled ? '🔊' : '🔈';
+      document.getElementById('sfxLabel').textContent = enabled ? 'Ovozlar: Yoqiq' : "Ovozlar: O'chiq";
+    });
+  </script>
+</body>
+</html>
